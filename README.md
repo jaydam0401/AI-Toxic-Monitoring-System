@@ -35,30 +35,45 @@ Arduino UNO와 Python 머신러닝을 연동하여 모의 농도 데이터를 �
 
 ## 03. 시스템 구성
 
-```text
-가변저항(A2)
-     |
-     v
-Arduino UNO
-     |
-     +---- LCD / NeoPixel / 7-Segment / Buzzer
-     |
-     +---- HC-06 Bluetooth → 스마트폰 앱
-     |
-     +---- USB Serial → Python
-                           |
-                           v
-                    Random Forest AI
-                           |
-                    농도 예측 및 사전경고
-                           |
-                           v
-                     Excel 데이터 기록
-                           |
-                           v
-                    Matplotlib 그래프
-```
+## 시스템 구성도
 
+가변저항으로 모의 농도를 조절하면 Arduino UNO가 A2 핀에서 입력값을 읽습니다.
+Arduino는 현재 상태를 표시하고, HC-06으로 스마트폰 앱에 데이터를 전송합니다.
+PC에서는 Python이 USB 시리얼로 수신한 데이터를 바탕으로 약 5초 뒤의 농도를 예측합니다.
+
+```mermaid
+flowchart TB
+    input["가변저항 · 모의 농도 입력"] -->|"아날로그 입력 · A2"| uno["Arduino UNO"]
+
+    uno --> display["LCD · NeoPixel · 7-Segment · Buzzer"]
+    uno --> bluetooth["HC-06 Bluetooth"]
+    bluetooth --> app["스마트폰 앱"]
+
+    subgraph pc["PC · 농도 예측 및 기록"]
+        direction TB
+        python["Python · 데이터 수신"]
+        model["Random Forest · 약 5초 뒤 농도 예측"]
+        compare["현재 위험 단계와 예측 위험 단계 비교"]
+        warning["사전경고"]
+        excel["Excel · 데이터 기록"]
+        plot["Matplotlib · 그래프 시각화"]
+
+        python --> model --> compare
+        compare -->|"위험 단계 상승 예측"| warning
+        compare -->|"샘플별 기록"| excel
+        excel --> plot
+    end
+
+    uno -->|"USB Serial"| python
+
+    classDef hardware fill:#142D49,stroke:#68D5E8,color:#FFFFFF
+    classDef software fill:#203B60,stroke:#91BBF5,color:#FFFFFF
+    classDef alert fill:#503710,stroke:#FFC857,color:#FFF1C2,stroke-width:2px
+    class input,uno,display,bluetooth,app hardware
+    class python,model,compare,excel,plot software
+    class warning alert
+    style pc fill:#101C2D,stroke:#647D9B,color:#FFFFFF
+```
 ## 04. AI 예측 시스템
 
 ### Random Forest Regressor
